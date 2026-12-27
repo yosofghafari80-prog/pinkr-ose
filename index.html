@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pink Rose</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#08050b;
+ color:#ffd5e8;
+ font-family:Tahoma,Arial,sans-serif;
+ min-height:100svh;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+}
+main{
+ width:min(100%,480px);
+ text-align:center;
+ padding:12px;
+}
+canvas{
+ width:100%;
+ height:auto;
+ display:block;
+}
+h1{
+ font-size:clamp(20px,6vw,30px);
+ font-weight:normal;
+ text-shadow:0 0 20px #ff4e9b;
+ opacity:0;
+ animation:show 1.5s 5s forwards;
+}
+button{
+ background:transparent;
+ border:1px solid #b94c82;
+ color:#ffd5e8;
+ padding:10px 24px;
+ border-radius:30px;
+ font-size:15px;
+ cursor:pointer;
+}
+@keyframes show{to{opacity:1}}
+</style>
+</head>
+<body>
+<main>
+<canvas id="flower" width="720" height="960"></canvas>
+<h1 id="message">یک دسته گل برای تو 🌹</h1>
+<button id="replay">دوباره ببین ↻</button>
+</main>
+<script>
+const canvas=document.getElementById("flower");
+const c=canvas.getContext("2d");
+c.scale(2,2);
+const flowers=[
+ [75,260,0.78],[285,260,0.78],
+ [120,210,0.92],[240,210,0.92],
+ [180,165,1.05],[105,310,0.85],
+ [255,310,0.85],[180,270,1.12]
+];
+const sparks=Array.from({length:65},()=>({
+ x:Math.random()*360,
+ y:Math.random()*480,
+ r:Math.random()*1.8+0.4,
+ p:Math.random()*6.28
+}));
+function clamp(v){return Math.max(0,Math.min(1,v))}
+function rose(x,y,s,g){
+ c.save();
+ c.translate(x,y);
+ c.scale(s*g,s*g);
+ c.shadowColor="#ff4395";
+ c.shadowBlur=12;
+ for(let layer=0;layer<4;layer++){
+  let n=8-layer*1.5;
+  let r=34-layer*7;
+  for(let j=0;j<Math.ceil(n);j++){
+   c.save();
+   c.rotate(j*6.283/Math.ceil(n)+layer*0.65);
+   let grad=c.createLinearGradient(0,-r,0,12);
+   grad.addColorStop(0,"#ffb5d6");
+   grad.addColorStop(.35,"#ff66a7");
+   grad.addColorStop(1,"#8b124c");
+   c.fillStyle=grad;
+   c.beginPath();
+   c.moveTo(0,8);
+   c.bezierCurveTo(-r*.9,-r*.2,
+     -r*.85,-r*1.2,0,-r);
+   c.bezierCurveTo(r*.8,-r*1.2,
+     r*.85,-r*.2,0,8);
+   c.fill();
+   c.strokeStyle="#ff9bc2";
+   c.lineWidth=.7;
+   c.stroke();
+   c.restore();
+  }
+ }
+ c.shadowBlur=0;
+ c.fillStyle="#a91558";
+ c.beginPath();
+ c.arc(0,0,4,0,6.283);
+ c.fill();
+ c.restore();
+}
+function stem(x,y,i,g){
+ c.save();
+ c.globalAlpha=g;
+ c.strokeStyle="#43895c";
+ c.lineWidth=3;
+ c.beginPath();
+ c.moveTo(180+(i-3)*3,445);
+ c.quadraticCurveTo(x,365,x,y);
+ c.stroke();
+ for(let k=0;k<2;k++){
+  let t=.35+k*.25;
+  let lx=x+(180-x)*t;
+  let ly=y+(445-y)*t;
+  c.save();
+  c.translate(lx,ly);
+  c.rotate((i+k)%2?-.8:.8);
+  c.fillStyle="#387a51";
+  c.beginPath();
+  c.ellipse(0,-12,7,17,0,0,6.283);
+  c.fill();
+  c.restore();
+ }
+ c.restore();
+}
+function ribbon(g){
+ c.save();
+ c.globalAlpha=g;
+ c.translate(180,408);
+ c.fillStyle="#e64b8c";
+ for(let side of [-1,1]){
+  c.save();
+  c.scale(side,1);
+  c.beginPath();
+  c.moveTo(0,0);
+  c.bezierCurveTo(50,-45,56,18,0,4);
+  c.fill();
+  c.beginPath();
+  c.moveTo(0,2);
+  c.lineTo(26,54);
+  c.lineTo(11,46);
+  c.lineTo(4,56);
+  c.lineTo(-5,3);
+  c.fill();
+  c.restore();
+ }
+ c.fillStyle="#ff9dc4";
+ c.beginPath();
+ c.ellipse(0,1,10,8,0,0,6.283);
+ c.fill();
+ c.restore();
+}
+let start=performance.now();
+function draw(now){
+ let t=(now-start)/1000;
+ c.clearRect(0,0,360,480);
+ let bg=c.createRadialGradient(180,245,10,180,245,270);
+ bg.addColorStop(0,"#361125");
+ bg.addColorStop(1,"#08050b");
+ c.fillStyle=bg;
+ c.fillRect(0,0,360,480);
+ for(let p of sparks){
+  c.globalAlpha=.25+.2*Math.sin(t*1.7+p.p);
+  c.fillStyle="#ffc3df";
+  c.beginPath();
+  c.arc(p.x,(p.y-t*9%480+480)%480,p.r,0,6.283);
+  c.fill();
+ }
+ c.globalAlpha=1;
+ flowers.forEach(([x,y,s],i)=>{
+  stem(x,y,i,clamp(t-i*.25));
+ });
+ flowers.forEach(([x,y,s],i)=>{
+  let g=clamp((t-i*.35)/1.1);
+  g=1-Math.pow(1-g,3);
+  if(g>0)rose(x,y,s,g);
+ });
+ ribbon(clamp((t-3.5)*1.5));
+ requestAnimationFrame(draw);
+}
+document.getElementById("replay").onclick=()=>{
+ start=performance.now();
+ const m=document.getElementById("message");
+ m.style.animation="none";
+ void m.offsetWidth;
+ m.style.animation="";
+};
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
